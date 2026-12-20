@@ -1,44 +1,522 @@
-# Mercado de intercambio de productos rurales
+# 1. VARIABLES DEL JUEGO
+ataque: Sprite = None
+ataque_activo = False
+enemigos_creados = 0
+enemigos_derrotados = 0
+madera = 0
+puerta_abierta = False
+patatas = 0
+huevos = 0
+patatas_kg = 0
+nivel = 1
+granja_completada = False
+pollos = 0
+cabras = 0
+caballos = 0
+mercado_completado = False
+direccion = "abajo"
+granjero: Sprite = None
+ataque: Sprite = None
 
-def mostrar_menu_principal():
-    game.splash("EL CONVERSOR RURAL", "Mercado de intercambio")
+# 2. TIPOS PERSONALIZADOS DE SPRITES
+kindEnemigo = SpriteKind.create()
+kindMadera = SpriteKind.create()
+kindAtaque = SpriteKind.create()
+kindPuerta = SpriteKind.create()
+kindPatata = SpriteKind.create()
+kindHuevo = SpriteKind.create()
+kindMercado = SpriteKind.create()
+kindDecoracion = SpriteKind.create()
 
-    game.splash("¡Bienvenido/a!", "Intercambia lena por productos rurales")
-
-    opcion = game.ask_for_number(
-        "1 Gallina 2 Patatas 3 Cabra 4 Huevos 5 Caballo 0 Salir",
-        1,
-        True
-    )
-
-    return opcion
+# 3. ESCENARIOS DECORATIVOS
+def limpiar_decoracion():
+    for decoracion in sprites.all_of_kind(kindDecoracion):
+        decoracion.destroy()
 
 
-# Programa principal
-while True:
+def crear_arbol(x, y):
+    arbol = sprites.create(img("""
+        . . . . 2 2 2 2 . . . .
+        . . 2 2 2 2 2 2 2 2 . .
+        . 2 2 2 2 2 2 2 2 2 2 .
+        . . . . 5 5 5 5 . . . .
+        . . . . 5 5 5 5 . . . .
+        . . . . 5 5 5 5 . . . .
+    """), kindDecoracion)
+    arbol.set_position(x, y)
 
-    opcion = mostrar_menu_principal()
 
-    if opcion == 0:
-        game.splash("¡Hasta pronto!", "Gracias por visitar el mercado")
-        break
+def crear_flores(x, y):
+    flores = sprites.create(img("""
+        . . . 5 . . . 5 . . . .
+        . . 5 5 5 . 5 5 5 . . .
+        . . . 5 . . . 5 . . . .
+        . . . . 4 4 4 . . . . .
+        . . . 4 4 4 4 4 . . . .
+    """), kindDecoracion)
+    flores.set_position(x, y)
 
-    elif opcion == 1:
-        game.splash("Gallina", "Has seleccionado gallinas")
 
-    elif opcion == 2:
-        game.splash("Patatas", "Has seleccionado patatas")
+def crear_escenario_bosque():
+    limpiar_decoracion()
 
-    elif opcion == 3:
-        game.splash("Cabra", "Has seleccionado cabras")
+    crear_flores(15, 20)
+    crear_flores(145, 20)
+    crear_flores(15, 105)
+    crear_flores(145, 105)
 
-    elif opcion == 4:
-        game.splash("Huevos", "Has seleccionado huevos")
 
-    elif opcion == 5:
-        game.splash("Caballo", "Has seleccionado caballos")
+def crear_escenario_granja():
+    limpiar_decoracion()
+    crear_flores(15, 20)
+    crear_flores(145, 20)
+    crear_flores(15, 105)
+    crear_flores(145, 105)
+
+
+def crear_escenario_mercado():
+    limpiar_decoracion()
+    crear_flores(12, 105)
+    crear_flores(148, 105)
+
+# 4. CREAR AL JUGADOR
+granjero = sprites.create(img("""
+        . . . . 5 5 5 5 . . . .
+        . . . 5 5 5 5 5 5 . . .
+        . . . . 5 5 5 5 . . . .
+        . . . . 2 2 2 2 . . . .
+        . . . 2 2 2 2 2 2 . . .
+        . . . . 2 2 2 2 . . . .
+        . . . . 2 2 2 2 . . . .
+        . . . 2 2 . . 2 2 . . .
+        . . . 2 2 . . 2 2 . . .
+        . . . 2 2 . . 2 2 . . .
+        . . . . . . . . . . . .
+        """),
+    SpriteKind.player)
+
+granjero.set_position(80, 100)
+controller.move_sprite(granjero, 100, 100)
+granjero.set_stay_in_screen(True)
+
+scene.set_background_image(assets.image("""
+    forest2
+"""))
+crear_escenario_bosque()
+
+info.set_life(3)
+info.set_score(0)
+
+# 5. DIRECCION DEL JUGADOR
+
+def on_up_pressed():
+    global direccion
+    direccion = "arriba"
+controller.up.on_event(ControllerButtonEvent.PRESSED, on_up_pressed)
+
+
+def on_down_pressed():
+    global direccion
+    direccion = "abajo"
+controller.down.on_event(ControllerButtonEvent.PRESSED, on_down_pressed)
+
+
+def on_left_pressed():
+    global direccion
+    direccion = "izquierda"
+controller.left.on_event(ControllerButtonEvent.PRESSED, on_left_pressed)
+
+
+def on_right_pressed():
+    global direccion
+    direccion = "derecha"
+controller.right.on_event(ControllerButtonEvent.PRESSED, on_right_pressed)
+
+# 6. NIVEL 1: EL BOSQUE
+game.splash("EL CONVERSOR RURAL", "La aventura del granjero")
+game.splash("NIVEL 1: EL BOSQUE",
+    "Derrota a los enemigos y recoge madera")
+
+
+# CREAR MADERA
+def crear_madera():
+    tronco = sprites.create(img("""
+        . . . . 6 6 6 6 . . . .
+        . . 6 6 4 4 4 4 6 6 . .
+        . 6 6 4 4 4 4 4 4 6 6 .
+        6 6 4 4 4 4 4 4 4 4 6 6
+        6 6 4 4 4 4 4 4 4 4 6 6
+        . 6 6 4 4 4 4 4 4 6 6 . .
+        . . 6 6 6 6 6 6 6 6 . .
+        . . . . 6 6 6 6 . . . .
+    """), kindMadera)
+    tronco.set_position(randint(10, 150), randint(10, 110))
+
+for index in range(15):
+    crear_madera()
+
+
+# CREAR ENEMIGOS
+def on_update_interval():
+    global enemigos_creados
+    if nivel == 1 and enemigos_creados < 5:
+        enemigo = sprites.create(img("""
+            . . . . 2 2 2 2 . . . .
+            . . . 2 2 2 2 2 2 . . .
+            . . 2 2 1 2 2 1 2 2 . .
+            . . 2 2 2 2 2 2 2 2 . .
+            . . . 2 2 2 2 2 2 . . .
+            . . 2 . . 2 2 . . 2 . .
+            . 2 . . . . . . . . 2 .
+            . . . . . . . . . . . .
+        """), kindEnemigo)
+        enemigo.set_position(randint(10, 150), randint(10, 110))
+        enemigo.follow(granjero, 25)
+        enemigos_creados += 1
+
+game.on_update_interval(2500, on_update_interval)
+
+# 7. ABRIR LA PUERTA
+def abrir_puerta():
+    global puerta_abierta
+    if not puerta_abierta:
+        puerta_abierta = True
+        puerta = sprites.create(img("""
+                . . 5 5 5 5 5 5 . .
+                . . 5 5 5 5 5 5 . .
+                . . 5 5 . . 5 5 . .
+                . . 5 5 . . 5 5 . .
+                . . 5 5 . . 5 5 . .
+                . . 5 5 . . 5 5 . .
+                . . 5 5 5 5 5 5 . .
+                . . 5 5 5 5 5 5 . .
+                """),
+            kindPuerta)
+        puerta.set_position(145, 15)
+        game.splash("PUERTA DESBLOQUEADA", "Encuentra la salida")
+
+# 8. RECIBIR DAÑO
+def on_on_overlap(jugador, enemigo2):
+    global enemigos_derrotados
+    enemigo2.destroy()
+    enemigos_derrotados += 1
+    info.change_life_by(-1)
+    scene.camera_shake(4, 200)
+    if enemigos_derrotados >= 5:
+        abrir_puerta()
+
+sprites.on_overlap(SpriteKind.player, kindEnemigo, on_on_overlap)
+
+# 9. RECOGER MADERA
+def on_on_overlap2(jugador2, tronco2):
+    global madera
+    tronco2.destroy()
+    madera += 1
+    info.change_score_by(5)
+    game.show_long_text("Madera recogida: " + str(madera),
+        DialogLayout.BOTTOM)
+
+sprites.on_overlap(SpriteKind.player, kindMadera, on_on_overlap2)
+
+# 10. PASAR AL NIVEL 2
+def on_on_overlap3(jugador3, puerta2):
+    if puerta_abierta and nivel == 1:
+        puerta2.destroy()
+        game.splash("NIVEL 1 COMPLETADO",
+            "Madera conseguida: " + str(madera))
+        iniciar_nivel2()
+
+sprites.on_overlap(SpriteKind.player, kindPuerta, on_on_overlap3)
+
+# 11. NIVEL 2: LA GRANJA
+# CREAR PATATAS
+def crear_patata(x: number, y: number):
+    nueva_patata = sprites.create(img("""
+            . . . . . . 4 4 4 . . . . . . .
+            . . . 4 4 4 4 4 4 4 4 . . . . .
+            . . 4 4 4 4 4 4 4 4 4 4 . . . .
+            . 4 4 4 4 4 4 4 4 4 4 4 4 . . .
+            4 4 4 4 4 4 4 4 4 4 4 4 4 4 . .
+            4 4 4 4 4 4 4 4 4 4 4 4 4 4 . .
+            . 4 4 4 4 4 4 4 4 4 4 4 4 . . .
+            . . 4 4 4 4 4 4 4 4 4 4 . . . .
+            . . . 4 4 4 4 4 4 4 4 . . . . .
+            . . . . 4 4 4 4 4 4 . . . . . .
+            """),
+        kindPatata)
+    nueva_patata.set_position(x, y)
+
+
+# CREAR HUEVOS
+def crear_huevo(x2: number, y2: number):
+    nuevo_huevo = sprites.create(img("""
+            . . . . . . 1 5 1 5 . . . . . . .
+            . . . . . 1 5 1 1 1 5 . . . . . .
+            . . . . 1 5 1 1 1 1 1 5 . . . . .
+            . . . 1 5 1 1 1 1 1 1 1 5 . . . .
+            . . . 1 5 1 1 1 1 1 1 1 5 . . . .
+            . . . 1 5 1 1 1 1 1 1 1 5 . . . .
+            . . . . 1 5 1 1 1 1 1 5 . . . . .
+            . . . . . 1 5 1 1 1 5 . . . . . .
+            . . . . . . 1 5 1 5 . . . . . . .
+            """),
+        kindHuevo)
+    nuevo_huevo.set_position(x2, y2)
+
+
+# INICIAR NIVEL 2
+def iniciar_nivel2():
+    global nivel
+    nivel = 2
+    scene.set_background_image(assets.image("""
+        forest1
+    """))
+    crear_escenario_granja()
+    granjero.set_position(80, 100)
+    game.splash("NIVEL 2: LA GRANJA",
+        "Recoge 3 patatas y 3 huevos")
+    crear_patata(35, 35)
+    crear_patata(80, 55)
+    crear_patata(130, 35)
+    crear_huevo(35, 100)
+    crear_huevo(80, 115)
+    crear_huevo(130, 100)
+
+
+# RECOGER PATATAS
+def on_on_overlap4(jugador4, objeto):
+    global patatas
+    objeto.destroy()
+    patatas += 1
+    info.change_score_by(5)
+    if patatas == 3:
+        game.splash("PATATAS COMPLETADAS",
+            "Has recogido 3 patatas")
+    comprobar_granja()
+
+sprites.on_overlap(SpriteKind.player, kindPatata, on_on_overlap4)
+
+
+# RECOGER HUEVOS
+def on_on_overlap5(jugador5, objeto2):
+    global huevos
+    objeto2.destroy()
+    huevos += 1
+    info.change_score_by(5)
+    if huevos == 3:
+        game.splash("HUEVOS COMPLETADOS",
+            "Has recogido 3 huevos")
+    comprobar_granja()
+
+sprites.on_overlap(SpriteKind.player, kindHuevo, on_on_overlap5)
+
+
+# COMPROBAR OBJETIVOS
+def comprobar_granja():
+    global granja_completada
+    if patatas == 3 and huevos == 3 and not granja_completada:
+        granja_completada = True
+        game.splash("GRANJA COMPLETADA",
+            "Has conseguido todos los productos")
+        iniciar_nivel3()
+
+# 12. NIVEL 3: EL MERCADO
+# CREAR PUESTOS
+def crear_puesto(x3: number, y3: number):
+    nuevo_puesto = sprites.create(img("""
+        . . . 2 2 2 2 2 2 . . .
+        . . 2 2 2 2 2 2 2 2 . .
+        . . 2 2 2 2 2 2 2 2 . .
+        . . . 5 5 5 5 5 5 . . .
+        . . . 5 5 5 5 5 5 . . .
+        . . . 5 . . . . 5 . . .
+        . . . 5 . . . . 5 . . .
+    """), kindMercado)
+    nuevo_puesto.set_position(x3, y3)
+
+
+# INICIAR NIVEL 3
+def iniciar_nivel3():
+    global nivel
+    nivel = 3
+    scene.set_background_image(assets.image("""
+        cityscape
+    """))
+    crear_escenario_mercado()
+    granjero.set_position(80, 105)
+    game.splash("NIVEL 3: EL MERCADO",
+        "Bienvenido al mercado rural")
+    game.splash("OBJETIVO",
+        "Intercambia productos y consigue animales")
+    crear_puesto(35, 40)
+    crear_puesto(80, 40)
+    crear_puesto(125, 40)
+
+# 13. MOSTRAR INVENTARIO
+def mostrar_inventario():
+    game.splash("INVENTARIO",
+        "Madera: " + str(madera) + " kg")
+    game.splash("ANIMALES",
+        "Pollos: " + str(pollos) +
+        " Cabras: " + str(cabras) +
+        " Caballos: " + str(caballos))
+    game.splash("PRODUCTOS",
+        "Patatas: " + str(patatas_kg) +
+        " kg Huevos: " + str(huevos))
+
+# 14. COMPRAR ANIMALES
+def comprar_pollo():
+    global madera, pollos
+    if madera >= 3:
+        madera -= 3
+        pollos += 1
+        info.change_score_by(10)
+        comprobar_final()
+        game.splash("COMPRA REALIZADA",
+            "Has comprado 1 pollo")
+        mostrar_inventario()
+    else:
+        game.splash("MADERA INSUFICIENTE",
+            "Necesitas 6 kg de madera")
+
+
+def comprar_cabra():
+    global madera, cabras
+    if madera >= 4:
+        madera -= 4
+        cabras += 1
+        info.change_score_by(10)
+        comprobar_final()
+        game.splash("COMPRA REALIZADA",
+            "Has comprado 1 cabra")
+        mostrar_inventario()
+    else:
+        game.splash("MADERA INSUFICIENTE",
+            "Necesitas 5 kg de madera")
+
+
+def comprar_caballo():
+    global madera, caballos
+    if madera >= 8:
+        madera -= 8
+        caballos += 1
+        info.change_score_by(10)
+        comprobar_final()
+        game.splash("COMPRA REALIZADA",
+            "Has comprado 1 caballo")
+        mostrar_inventario()
+    else:
+        game.splash("MADERA INSUFICIENTE",
+            "Necesitas 12 kg de madera")
+
+def comprobar_final():
+    if pollos >= 1 and cabras >= 1 and caballos >= 1:
+        game.splash("¡FELICIDADES!",
+            "¡HAS COMPLETADO EL CONVERSOR RURAL!")
+
+        game.splash("TU GRANJA",
+            "1 pollo, 1 cabra y 1 caballo")
+
+        game.over(True)
+
+# 15. INTERCAMBIAR PRODUCTOS
+def intercambiar_patatas():
+    global madera, patatas_kg
+    if madera >= 2:
+        madera -= 2
+        patatas_kg += 1.5
+        game.splash("INTERCAMBIO REALIZADO",
+            "Has conseguido 1.5 kg de patatas")
+        mostrar_inventario()
+    else:
+        game.splash("MADERA INSUFICIENTE",
+            "Necesitas 2 kg de madera")
+
+
+def intercambiar_huevos():
+    global madera, huevos
+    if madera >= 3:
+        madera -= 3
+        huevos += 12
+        game.splash("INTERCAMBIO REALIZADO",
+            "Has conseguido 12 huevos")
+        mostrar_inventario()
+    else:
+        game.splash("MADERA INSUFICIENTE",
+            "Necesitas 3 kg de madera")
+
+# 16. INTERACTUAR CON LOS PUESTOS
+def abrir_menu_mercado():
+    if abs(granjero.x - 35) < 25 and abs(granjero.y - 40) < 25:
+        game.splash("PUESTO DE ANIMALES",
+            "1 Pollo, 2 Cabra, 3 Caballo")
+        opcion = game.ask_for_number(
+            "Elige 1, 2 o 3", 1)
+
+        if opcion == 1:
+            comprar_pollo()
+        elif opcion == 2:
+            comprar_cabra()
+        elif opcion == 3:
+            comprar_caballo()
+        else:
+            game.splash("OPCION NO VALIDA")
+
+    elif abs(granjero.x - 80) < 25 and abs(granjero.y - 40) < 25:
+        game.splash("PUESTO DE AGRICULTURA",
+            "2 kg madera = 1.5 kg patatas")
+        intercambiar_patatas()
+
+    elif abs(granjero.x - 125) < 25 and abs(granjero.y - 40) < 25:
+        game.splash("PUESTO DE PRODUCTOS",
+            "3 kg madera = 12 huevos")
+        intercambiar_huevos()
 
     else:
-        game.splash("Error", "Selecciona una opcion valida")
+        game.splash("MERCADO RURAL",
+            "Acercate a un puesto para comerciar")
 
+# 17. BOTON A: ATACAR O INTERACTUAR
+def on_a_pressed():
+    global ataque, enemigos_derrotados, ataque_activo
 
+    if nivel == 3:
+        abrir_menu_mercado()
+
+    elif not ataque_activo:
+        ataque_activo = True
+
+        ataque = sprites.create(img("""
+            . . 2 2 2 2 . .
+            2 2 2 2 2 2 2 2
+            . . 2 2 2 2 . .
+        """), kindAtaque)
+
+        if direccion == "derecha":
+            ataque.set_position(granjero.x + 18, granjero.y)
+        elif direccion == "izquierda":
+            ataque.set_position(granjero.x - 18, granjero.y)
+        elif direccion == "arriba":
+            ataque.set_position(granjero.x, granjero.y - 18)
+        else:
+            ataque.set_position(granjero.x, granjero.y + 18)
+
+        for enemigo3 in sprites.all_of_kind(kindEnemigo):
+            if abs(ataque.x - enemigo3.x) < 28 and abs(ataque.y - enemigo3.y) < 28:
+                enemigo3.destroy()
+                enemigos_derrotados += 1
+                info.change_score_by(10)
+
+                if enemigos_derrotados >= 5:
+                    abrir_puerta()
+
+        pause(200)
+        ataque.destroy()
+        ataque_activo = False
+controller.A.on_event(ControllerButtonEvent.PRESSED, on_a_pressed)
+
+# 18. BOTON B: MOSTRAR INVENTARIO
+def on_b_pressed():
+    mostrar_inventario()
+
+controller.B.on_event(ControllerButtonEvent.PRESSED, on_b_pressed)

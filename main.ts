@@ -1,4 +1,6 @@
 //  1. VARIABLES DEL JUEGO
+let monedas = 0
+let huevos_mercado = 0
 let ataque : Sprite = null
 let ataque_activo = false
 let enemigos_creados = 0
@@ -7,7 +9,6 @@ let madera = 0
 let puerta_abierta = false
 let patatas = 0
 let huevos = 0
-let patatas_kg = 0
 let nivel = 1
 let granja_completada = false
 let pollos = 0
@@ -16,7 +17,6 @@ let caballos = 0
 let mercado_completado = false
 let direccion = "abajo"
 let granjero : Sprite = null
-ataque = null
 //  2. TIPOS PERSONALIZADOS DE SPRITES
 let kindEnemigo = SpriteKind.create()
 let kindMadera = SpriteKind.create()
@@ -123,6 +123,8 @@ game.splash("EL CONVERSOR RURAL", "La aventura del granjero")
 game.splash("NIVEL 1: EL BOSQUE", "Derrota a los enemigos y recoge madera")
 //  CREAR MADERA
 function crear_madera() {
+    let x: number;
+    let y: number;
     let tronco = sprites.create(img`
         . . . . 6 6 6 6 . . . .
         . . 6 6 4 4 4 4 6 6 . .
@@ -133,7 +135,19 @@ function crear_madera() {
         . . 6 6 6 6 6 6 6 6 . .
         . . . . 6 6 6 6 . . . .
     `, kindMadera)
-    tronco.setPosition(randint(10, 150), randint(10, 110))
+    let posicion_valida = false
+    while (!posicion_valida) {
+        x = randint(15, 145)
+        y = randint(15, 105)
+        posicion_valida = true
+        for (let otro_tronco of sprites.allOfKind(kindMadera)) {
+            if (Math.abs(x - otro_tronco.x) < 15 && Math.abs(y - otro_tronco.y) < 15) {
+                posicion_valida = false
+            }
+            
+        }
+    }
+    tronco.setPosition(x, y)
 }
 
 for (let index = 0; index < 15; index++) {
@@ -323,7 +337,8 @@ function iniciar_nivel3() {
     crear_escenario_mercado()
     granjero.setPosition(80, 105)
     game.splash("NIVEL 3: EL MERCADO", "Bienvenido al mercado rural")
-    game.splash("OBJETIVO", "Intercambia productos y consigue animales")
+    game.splash("OBJETIVO", "Compra 1 pollo, 1 cabra y 1 caballo")
+    game.splash("INTERCAMBIOS", "3 patatas o 3 huevos = 6 monedas")
     crear_puesto(35, 40)
     crear_puesto(80, 40)
     crear_puesto(125, 40)
@@ -331,89 +346,99 @@ function iniciar_nivel3() {
 
 //  13. MOSTRAR INVENTARIO
 function mostrar_inventario() {
-    game.splash("INVENTARIO", "Madera: " + ("" + madera) + " kg")
+    game.splash("INVENTARIO", "Madera: " + ("" + madera) + " | Monedas: " + ("" + monedas))
     game.splash("ANIMALES", "Pollos: " + ("" + pollos) + " Cabras: " + ("" + cabras) + " Caballos: " + ("" + caballos))
-    game.splash("PRODUCTOS", "Patatas: " + ("" + patatas_kg) + " kg Huevos: " + ("" + huevos))
+    game.splash("PRODUCTOS", "Patatas: " + ("" + patatas) + " | Huevos: " + ("" + huevos))
 }
 
 //  14. COMPRAR ANIMALES
 function comprar_pollo() {
     
-    if (madera >= 3) {
+    if (pollos >= 1) {
+        game.splash("YA TIENES UN POLLO")
+    } else if (madera >= 3) {
         madera -= 3
         pollos += 1
         info.changeScoreBy(10)
-        comprobar_final()
         game.splash("COMPRA REALIZADA", "Has comprado 1 pollo")
         mostrar_inventario()
+        comprobar_final()
     } else {
-        game.splash("MADERA INSUFICIENTE", "Necesitas 6 kg de madera")
+        game.splash("MADERA INSUFICIENTE", "Necesitas 3 maderas")
     }
     
 }
 
 function comprar_cabra() {
     
-    if (madera >= 4) {
+    if (cabras >= 1) {
+        game.splash("YA TIENES UNA CABRA")
+    } else if (madera >= 4) {
         madera -= 4
         cabras += 1
         info.changeScoreBy(10)
-        comprobar_final()
         game.splash("COMPRA REALIZADA", "Has comprado 1 cabra")
         mostrar_inventario()
+        comprobar_final()
     } else {
-        game.splash("MADERA INSUFICIENTE", "Necesitas 5 kg de madera")
+        game.splash("MADERA INSUFICIENTE", "Necesitas 4 maderas")
     }
     
 }
 
 function comprar_caballo() {
     
-    if (madera >= 8) {
+    if (caballos >= 1) {
+        game.splash("YA TIENES UN CABALLO")
+    } else if (madera >= 8) {
         madera -= 8
         caballos += 1
         info.changeScoreBy(10)
-        comprobar_final()
         game.splash("COMPRA REALIZADA", "Has comprado 1 caballo")
         mostrar_inventario()
+        comprobar_final()
     } else {
-        game.splash("MADERA INSUFICIENTE", "Necesitas 12 kg de madera")
+        game.splash("MADERA INSUFICIENTE", "Necesitas 8 maderas")
     }
     
 }
 
+//  COMPROBAR FINAL DEL JUEGO
 function comprobar_final() {
-    if (pollos >= 1 && cabras >= 1 && caballos >= 1) {
+    
+    if (pollos >= 1 && cabras >= 1 && caballos >= 1 && !mercado_completado) {
+        mercado_completado = true
         game.splash("¡FELICIDADES!", "¡HAS COMPLETADO EL CONVERSOR RURAL!")
         game.splash("TU GRANJA", "1 pollo, 1 cabra y 1 caballo")
+        game.splash("MONEDAS CONSEGUIDAS", "" + monedas + " monedas")
         game.over(true)
     }
     
 }
 
-//  15. INTERCAMBIAR PRODUCTOS
+//  15. INTERCAMBIAR PRODUCTOS POR MONEDAS
 function intercambiar_patatas() {
     
-    if (madera >= 2) {
-        madera -= 2
-        patatas_kg += 1.5
-        game.splash("INTERCAMBIO REALIZADO", "Has conseguido 1.5 kg de patatas")
+    if (patatas >= 3) {
+        patatas -= 3
+        monedas += 6
+        game.splash("INTERCAMBIO REALIZADO", "3 patatas = 6 monedas")
         mostrar_inventario()
     } else {
-        game.splash("MADERA INSUFICIENTE", "Necesitas 2 kg de madera")
+        game.splash("PRODUCTOS INSUFICIENTES", "Necesitas 3 patatas")
     }
     
 }
 
 function intercambiar_huevos() {
     
-    if (madera >= 3) {
-        madera -= 3
-        huevos += 12
-        game.splash("INTERCAMBIO REALIZADO", "Has conseguido 12 huevos")
+    if (huevos >= 3) {
+        huevos -= 3
+        monedas += 6
+        game.splash("INTERCAMBIO REALIZADO", "3 huevos = 6 monedas")
         mostrar_inventario()
     } else {
-        game.splash("MADERA INSUFICIENTE", "Necesitas 3 kg de madera")
+        game.splash("PRODUCTOS INSUFICIENTES", "Necesitas 3 huevos")
     }
     
 }
@@ -421,9 +446,9 @@ function intercambiar_huevos() {
 //  16. INTERACTUAR CON LOS PUESTOS
 function abrir_menu_mercado() {
     let opcion: number;
-    if (Math.abs(granjero.x - 35) < 25 && Math.abs(granjero.y - 40) < 25) {
-        game.splash("PUESTO DE ANIMALES", "1 Pollo, 2 Cabra, 3 Caballo")
-        opcion = game.askForNumber("Elige 1, 2 o 3", 1)
+    //  PUESTO DE ANIMALES
+    if (Math.abs(granjero.x - 35) < 30 && Math.abs(granjero.y - 40) < 30) {
+        opcion = game.askForNumber("1=Pollo 2=Cabra 3=Caballo", 1)
         if (opcion == 1) {
             comprar_pollo()
         } else if (opcion == 2) {
@@ -434,14 +459,14 @@ function abrir_menu_mercado() {
             game.splash("OPCION NO VALIDA")
         }
         
-    } else if (Math.abs(granjero.x - 80) < 25 && Math.abs(granjero.y - 40) < 25) {
-        game.splash("PUESTO DE AGRICULTURA", "2 kg madera = 1.5 kg patatas")
+    } else if (Math.abs(granjero.x - 80) < 30 && Math.abs(granjero.y - 40) < 30) {
+        //  PUESTO DE PATATAS
         intercambiar_patatas()
-    } else if (Math.abs(granjero.x - 125) < 25 && Math.abs(granjero.y - 40) < 25) {
-        game.splash("PUESTO DE PRODUCTOS", "3 kg madera = 12 huevos")
+    } else if (Math.abs(granjero.x - 125) < 30 && Math.abs(granjero.y - 40) < 30) {
+        //  PUESTO DE HUEVOS
         intercambiar_huevos()
     } else {
-        game.splash("MERCADO RURAL", "Acercate a un puesto para comerciar")
+        game.splash("MERCADO RURAL", "Acercate a un puesto")
     }
     
 }
@@ -449,10 +474,14 @@ function abrir_menu_mercado() {
 //  17. BOTON A: ATACAR O INTERACTUAR
 controller.A.onEvent(ControllerButtonEvent.Pressed, function on_a_pressed() {
     
+    if (ataque_activo) {
+        return
+    }
+    
+    ataque_activo = true
     if (nivel == 3) {
         abrir_menu_mercado()
-    } else if (!ataque_activo) {
-        ataque_activo = true
+    } else {
         ataque = sprites.create(img`
             . . 2 2 2 2 . .
             2 2 2 2 2 2 2 2
@@ -480,11 +509,15 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, function on_a_pressed() {
             }
             
         }
-        pause(200)
+        pause(150)
         ataque.destroy()
-        ataque_activo = false
+        ataque = null
     }
     
+})
+controller.A.onEvent(ControllerButtonEvent.Released, function on_a_released() {
+    
+    ataque_activo = false
 })
 //  18. BOTON B: MOSTRAR INVENTARIO
 controller.B.onEvent(ControllerButtonEvent.Pressed, function on_b_pressed() {

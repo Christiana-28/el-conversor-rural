@@ -1,4 +1,6 @@
 # 1. VARIABLES DEL JUEGO
+monedas = 0
+huevos_mercado = 0
 ataque: Sprite = None
 ataque_activo = False
 enemigos_creados = 0
@@ -7,7 +9,6 @@ madera = 0
 puerta_abierta = False
 patatas = 0
 huevos = 0
-patatas_kg = 0
 nivel = 1
 granja_completada = False
 pollos = 0
@@ -16,7 +17,6 @@ caballos = 0
 mercado_completado = False
 direccion = "abajo"
 granjero: Sprite = None
-ataque: Sprite = None
 
 # 2. TIPOS PERSONALIZADOS DE SPRITES
 kindEnemigo = SpriteKind.create()
@@ -137,7 +137,6 @@ game.splash("EL CONVERSOR RURAL", "La aventura del granjero")
 game.splash("NIVEL 1: EL BOSQUE",
     "Derrota a los enemigos y recoge madera")
 
-
 # CREAR MADERA
 def crear_madera():
     tronco = sprites.create(img("""
@@ -150,10 +149,24 @@ def crear_madera():
         . . 6 6 6 6 6 6 6 6 . .
         . . . . 6 6 6 6 . . . .
     """), kindMadera)
-    tronco.set_position(randint(10, 150), randint(10, 110))
+
+    posicion_valida = False
+
+    while not posicion_valida:
+        x = randint(15, 145)
+        y = randint(15, 105)
+        posicion_valida = True
+
+        for otro_tronco in sprites.all_of_kind(kindMadera):
+            if abs(x - otro_tronco.x) < 15 and abs(y - otro_tronco.y) < 15:
+                posicion_valida = False
+
+    tronco.set_position(x, y)
+
 
 for index in range(15):
     crear_madera()
+
 
 
 # CREAR ENEMIGOS
@@ -347,145 +360,196 @@ def iniciar_nivel3():
     game.splash("NIVEL 3: EL MERCADO",
         "Bienvenido al mercado rural")
     game.splash("OBJETIVO",
-        "Intercambia productos y consigue animales")
+        "Compra 1 pollo, 1 cabra y 1 caballo")
+    game.splash("INTERCAMBIOS",
+        "3 patatas o 3 huevos = 6 monedas")
     crear_puesto(35, 40)
     crear_puesto(80, 40)
     crear_puesto(125, 40)
 
+
 # 13. MOSTRAR INVENTARIO
+
 def mostrar_inventario():
+
     game.splash("INVENTARIO",
-        "Madera: " + str(madera) + " kg")
+        "Madera: " + str(madera) +
+        " | Monedas: " + str(monedas))
+
     game.splash("ANIMALES",
         "Pollos: " + str(pollos) +
         " Cabras: " + str(cabras) +
         " Caballos: " + str(caballos))
+
     game.splash("PRODUCTOS",
-        "Patatas: " + str(patatas_kg) +
-        " kg Huevos: " + str(huevos))
+        "Patatas: " + str(patatas) +
+        " | Huevos: " + str(huevos))
+
 
 # 14. COMPRAR ANIMALES
+
 def comprar_pollo():
     global madera, pollos
-    if madera >= 3:
+
+    if pollos >= 1:
+        game.splash("YA TIENES UN POLLO")
+    elif madera >= 3:
         madera -= 3
         pollos += 1
         info.change_score_by(10)
-        comprobar_final()
+
         game.splash("COMPRA REALIZADA",
             "Has comprado 1 pollo")
         mostrar_inventario()
+        comprobar_final()
     else:
         game.splash("MADERA INSUFICIENTE",
-            "Necesitas 6 kg de madera")
+            "Necesitas 3 maderas")
 
 
 def comprar_cabra():
     global madera, cabras
-    if madera >= 4:
+
+    if cabras >= 1:
+        game.splash("YA TIENES UNA CABRA")
+    elif madera >= 4:
         madera -= 4
         cabras += 1
         info.change_score_by(10)
-        comprobar_final()
+
         game.splash("COMPRA REALIZADA",
             "Has comprado 1 cabra")
         mostrar_inventario()
+        comprobar_final()
     else:
         game.splash("MADERA INSUFICIENTE",
-            "Necesitas 5 kg de madera")
+            "Necesitas 4 maderas")
 
 
 def comprar_caballo():
     global madera, caballos
-    if madera >= 8:
+
+    if caballos >= 1:
+        game.splash("YA TIENES UN CABALLO")
+    elif madera >= 8:
         madera -= 8
         caballos += 1
         info.change_score_by(10)
-        comprobar_final()
+
         game.splash("COMPRA REALIZADA",
             "Has comprado 1 caballo")
         mostrar_inventario()
+        comprobar_final()
     else:
         game.splash("MADERA INSUFICIENTE",
-            "Necesitas 12 kg de madera")
+            "Necesitas 8 maderas")
+
+
+# COMPROBAR FINAL DEL JUEGO
 
 def comprobar_final():
-    if pollos >= 1 and cabras >= 1 and caballos >= 1:
+    global mercado_completado
+
+    if pollos >= 1 and cabras >= 1 and caballos >= 1 and not mercado_completado:
+
+        mercado_completado = True
+
         game.splash("¡FELICIDADES!",
             "¡HAS COMPLETADO EL CONVERSOR RURAL!")
 
         game.splash("TU GRANJA",
             "1 pollo, 1 cabra y 1 caballo")
 
+        game.splash("MONEDAS CONSEGUIDAS",
+            str(monedas) + " monedas")
+
         game.over(True)
 
-# 15. INTERCAMBIAR PRODUCTOS
+
+# 15. INTERCAMBIAR PRODUCTOS POR MONEDAS
+
 def intercambiar_patatas():
-    global madera, patatas_kg
-    if madera >= 2:
-        madera -= 2
-        patatas_kg += 1.5
+    global patatas, monedas
+
+    if patatas >= 3:
+        patatas -= 3
+        monedas += 6
+
         game.splash("INTERCAMBIO REALIZADO",
-            "Has conseguido 1.5 kg de patatas")
+            "3 patatas = 6 monedas")
+
         mostrar_inventario()
+
     else:
-        game.splash("MADERA INSUFICIENTE",
-            "Necesitas 2 kg de madera")
+        game.splash("PRODUCTOS INSUFICIENTES",
+            "Necesitas 3 patatas")
 
 
 def intercambiar_huevos():
-    global madera, huevos
-    if madera >= 3:
-        madera -= 3
-        huevos += 12
+    global huevos, monedas
+
+    if huevos >= 3:
+        huevos -= 3
+        monedas += 6
+
         game.splash("INTERCAMBIO REALIZADO",
-            "Has conseguido 12 huevos")
+            "3 huevos = 6 monedas")
+
         mostrar_inventario()
+
     else:
-        game.splash("MADERA INSUFICIENTE",
-            "Necesitas 3 kg de madera")
+        game.splash("PRODUCTOS INSUFICIENTES",
+            "Necesitas 3 huevos")
 
 # 16. INTERACTUAR CON LOS PUESTOS
+
 def abrir_menu_mercado():
-    if abs(granjero.x - 35) < 25 and abs(granjero.y - 40) < 25:
-        game.splash("PUESTO DE ANIMALES",
-            "1 Pollo, 2 Cabra, 3 Caballo")
+
+    # PUESTO DE ANIMALES
+    if abs(granjero.x - 35) < 30 and abs(granjero.y - 40) < 30:
+
         opcion = game.ask_for_number(
-            "Elige 1, 2 o 3", 1)
+            "1=Pollo 2=Cabra 3=Caballo", 1)
 
         if opcion == 1:
             comprar_pollo()
+
         elif opcion == 2:
             comprar_cabra()
+
         elif opcion == 3:
             comprar_caballo()
+
         else:
             game.splash("OPCION NO VALIDA")
 
-    elif abs(granjero.x - 80) < 25 and abs(granjero.y - 40) < 25:
-        game.splash("PUESTO DE AGRICULTURA",
-            "2 kg madera = 1.5 kg patatas")
+    # PUESTO DE PATATAS
+    elif abs(granjero.x - 80) < 30 and abs(granjero.y - 40) < 30:
         intercambiar_patatas()
 
-    elif abs(granjero.x - 125) < 25 and abs(granjero.y - 40) < 25:
-        game.splash("PUESTO DE PRODUCTOS",
-            "3 kg madera = 12 huevos")
+    # PUESTO DE HUEVOS
+    elif abs(granjero.x - 125) < 30 and abs(granjero.y - 40) < 30:
         intercambiar_huevos()
 
     else:
         game.splash("MERCADO RURAL",
-            "Acercate a un puesto para comerciar")
+                    "Acercate a un puesto")
+
 
 # 17. BOTON A: ATACAR O INTERACTUAR
+
 def on_a_pressed():
     global ataque, enemigos_derrotados, ataque_activo
+
+    if ataque_activo:
+        return
+
+    ataque_activo = True
 
     if nivel == 3:
         abrir_menu_mercado()
 
-    elif not ataque_activo:
-        ataque_activo = True
-
+    else:
         ataque = sprites.create(img("""
             . . 2 2 2 2 . .
             2 2 2 2 2 2 2 2
@@ -510,10 +574,25 @@ def on_a_pressed():
                 if enemigos_derrotados >= 5:
                     abrir_puerta()
 
-        pause(200)
+        pause(150)
         ataque.destroy()
-        ataque_activo = False
-controller.A.on_event(ControllerButtonEvent.PRESSED, on_a_pressed)
+        ataque = None
+
+
+def on_a_released():
+    global ataque_activo
+    ataque_activo = False
+
+
+controller.A.on_event(
+    ControllerButtonEvent.PRESSED,
+    on_a_pressed
+)
+
+controller.A.on_event(
+    ControllerButtonEvent.RELEASED,
+    on_a_released
+)
 
 # 18. BOTON B: MOSTRAR INVENTARIO
 def on_b_pressed():

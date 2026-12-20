@@ -62,7 +62,7 @@ El objetivo final es conseguir los tres animales.
 
 Puedes acceder al videojuego desde el siguiente enlace:
 
-**[JUGAR A EL CONVERSOR RURAL](https://christiana-28.github.io/el-conversor-rural/)**
+**[JUGAR A EL CONVERSOR RURAL](https://arcade.makecode.com/S81321-87763-11963-49965)**
 
 ## 💻 Cómo importar el proyecto en MakeCode Arcade
 
@@ -77,6 +77,3 @@ Este repositorio también puede importarse como extensión o proyecto en Microso
 
 5. Haz clic en importar.
 
-## 👩‍💻 Autora
-
-Proyecto desarrollado individualmente como actividad académica.
